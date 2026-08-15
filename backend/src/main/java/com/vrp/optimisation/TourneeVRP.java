@@ -10,7 +10,8 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class TourneeVRP {
-    private int vehiculeId;
+    /** Identifiant en base du véhicule affecté à la tournée. */
+    private Long vehiculeId;
     private List<Integer> route;
     private long distance;
     private long temps;

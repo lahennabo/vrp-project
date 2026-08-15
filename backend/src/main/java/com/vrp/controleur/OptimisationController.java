@@ -20,25 +20,21 @@ public class OptimisationController {
         this.optimisationService = optimisationService;
     }
 
+    /**
+     * Le client peut fournir le taskId afin de s'abonner au topic STOMP
+     * avant le début du calcul et ne perdre aucun message.
+     */
     @PostMapping("/lancer")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Map<String, String>> lancerOptimisation() {
-        UUID taskId = UUID.randomUUID();
-        optimisationService.lancerOptimisationAsync(taskId);
+    public ResponseEntity<Map<String, String>> lancerOptimisation(
+            @RequestParam(required = false) UUID taskId) {
+        UUID identifiantTache = taskId != null ? taskId : UUID.randomUUID();
+        optimisationService.lancerOptimisationAsync(identifiantTache);
         
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .body(Map.of(
                         "message", "Calcul d'optimisation lancé",
-                        "taskId", taskId.toString()
+                        "taskId", identifiantTache.toString()
                 ));
-    }
-
-    @GetMapping("/statut/{taskId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'CLIENT')")
-    public ResponseEntity<Map<String, String>> obtenirStatut(@PathVariable UUID taskId) {
-        return ResponseEntity.ok(Map.of(
-                "message", "Tâche en cours",
-                "taskId", taskId.toString()
-        ));
     }
 }

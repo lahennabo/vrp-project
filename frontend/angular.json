@@ -29,7 +29,9 @@
             ],
             "scripts": [],
             "allowedCommonJsDependencies": [
-              "leaflet"
+              "leaflet",
+              "sockjs-client",
+              "stompjs"
             ]
           },
           "configurations": {

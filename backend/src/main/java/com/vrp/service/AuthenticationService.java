@@ -1,20 +1,24 @@
 package com.vrp.service;
 
+import com.vrp.dto.InscriptionRequete;
 import com.vrp.entite.Utilisateur;
 import com.vrp.repository.UtilisateurRepository;
+import org.springframework.http.HttpStatus;
 import com.vrp.securite.JwtUtil;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
 
 @Service
 public class AuthenticationService {
+
+    private static final String ROLE_PAR_DEFAUT = "CLIENT";
 
     private final UtilisateurRepository utilisateurRepository;
     private final PasswordEncoder passwordEncoder;
@@ -31,14 +35,22 @@ public class AuthenticationService {
         this.jwtUtil = jwtUtil;
     }
 
-    public Utilisateur inscrire(Utilisateur utilisateur) {
-        if (utilisateurRepository.existsByNomUtilisateur(utilisateur.getNomUtilisateur())) {
-            throw new RuntimeException("Nom d'utilisateur déjà utilisé");
+    /** Crée un compte : le rôle est toujours CLIENT, jamais celui demandé par l'appelant. */
+    public Utilisateur inscrire(InscriptionRequete requete) {
+        if (utilisateurRepository.existsByNomUtilisateur(requete.getNomUtilisateur())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Nom d'utilisateur déjà utilisé");
         }
-        if (utilisateurRepository.existsByEmail(utilisateur.getEmail())) {
-            throw new RuntimeException("Email déjà utilisé");
+        if (utilisateurRepository.existsByEmail(requete.getEmail())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email déjà utilisé");
         }
-        utilisateur.setMotDePasse(passwordEncoder.encode(utilisateur.getMotDePasse()));
+
+        Utilisateur utilisateur = new Utilisateur();
+        utilisateur.setNomUtilisateur(requete.getNomUtilisateur());
+        utilisateur.setEmail(requete.getEmail());
+        utilisateur.setMotDePasse(passwordEncoder.encode(requete.getMotDePasse()));
+        utilisateur.setRole(ROLE_PAR_DEFAUT);
+        utilisateur.setEstActif(true);
+
         return utilisateurRepository.save(utilisateur);
     }
 
@@ -48,7 +60,7 @@ public class AuthenticationService {
         );
 
         Utilisateur utilisateur = utilisateurRepository.findByNomUtilisateur(nomUtilisateur)
-                .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Identifiants invalides"));
 
         String token = jwtUtil.genererToken(utilisateur);
 

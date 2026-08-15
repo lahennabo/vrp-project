@@ -35,16 +35,8 @@
             <mat-error>Le mot de passe est requis</mat-error>
           }
           @if (registerForm.get('motDePasse')?.hasError('minlength')) {
-            <mat-error>Le mot de passe doit contenir au moins 6 caractères</mat-error>
+            <mat-error>Le mot de passe doit contenir au moins 8 caractères</mat-error>
           }
-        </mat-form-field>
-
-        <mat-form-field appearance="outline" class="full-width">
-          <mat-label>Rôle</mat-label>
-          <mat-select formControlName="role">
-            <mat-option value="CLIENT">Client</mat-option>
-            <mat-option value="ADMIN">Administrateur</mat-option>
-          </mat-select>
         </mat-form-field>
 
         <button 

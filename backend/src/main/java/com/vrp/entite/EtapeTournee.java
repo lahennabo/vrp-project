@@ -1,9 +1,12 @@
 package com.vrp.entite;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 import java.time.LocalTime;
 
@@ -20,6 +23,9 @@ public class EtapeTournee {
 
     @ManyToOne
     @JoinColumn(name = "tournee_id", nullable = false)
+    @JsonIgnore
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
     private Tournee tournee;
 
     @ManyToOne

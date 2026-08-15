@@ -1,5 +1,6 @@
 package com.vrp.controleur;
 
+import com.vrp.entite.EtapeTournee;
 import com.vrp.entite.Tournee;
 import com.vrp.service.TourneeService;
 import org.springframework.http.ResponseEntity;
@@ -33,6 +34,12 @@ public class TourneeController {
         return tourneeService.obtenirTourneeParId(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    @GetMapping("/{id}/etapes")
+    @PreAuthorize("hasAnyRole('ADMIN', 'CLIENT')")
+    public ResponseEntity<List<EtapeTournee>> obtenirEtapes(@PathVariable Long id) {
+        return ResponseEntity.ok(tourneeService.obtenirEtapes(id));
     }
 
     @GetMapping("/periode")

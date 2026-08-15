@@ -1,5 +1,6 @@
 package com.vrp.entite;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -27,6 +28,7 @@ public class Utilisateur implements UserDetails {
     private String nomUtilisateur;
 
     @Column(nullable = false)
+    @JsonIgnore
     private String motDePasse;
 
     @Column(unique = true, nullable = false)
@@ -47,6 +49,7 @@ public class Utilisateur implements UserDetails {
     }
 
     @Override
+    @JsonIgnore
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return List.of(new SimpleGrantedAuthority("ROLE_" + role));
     }
@@ -57,6 +60,7 @@ public class Utilisateur implements UserDetails {
     }
 
     @Override
+    @JsonIgnore
     public String getPassword() {
         return motDePasse;
     }

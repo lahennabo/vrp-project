@@ -1,5 +1,6 @@
 package com.vrp.securite;
 
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -8,6 +9,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -34,19 +36,29 @@ public class JwtFiltreDemande extends OncePerRequestFilter {
         String nomUtilisateur = null;
         String jwt = null;
 
+        // Un token absent, expiré, malformé ou mal signé laisse la requête anonyme :
+        // c'est Spring Security qui répondra 401, plutôt qu'une erreur 500.
         if (autorisationHeader != null && autorisationHeader.startsWith("Bearer ")) {
             jwt = autorisationHeader.substring(7);
-            nomUtilisateur = jwtUtil.extraireNomUtilisateur(jwt);
+            try {
+                nomUtilisateur = jwtUtil.extraireNomUtilisateur(jwt);
+            } catch (JwtException | IllegalArgumentException e) {
+                logger.debug("Token JWT rejeté : " + e.getMessage());
+            }
         }
 
         if (nomUtilisateur != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-            UserDetails userDetails = this.userDetailsService.loadUserByUsername(nomUtilisateur);
+            try {
+                UserDetails userDetails = this.userDetailsService.loadUserByUsername(nomUtilisateur);
 
-            if (jwtUtil.validerToken(jwt, userDetails)) {
-                UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
-                        userDetails, null, userDetails.getAuthorities());
-                authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                SecurityContextHolder.getContext().setAuthentication(authToken);
+                if (jwtUtil.validerToken(jwt, userDetails)) {
+                    UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
+                            userDetails, null, userDetails.getAuthorities());
+                    authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    SecurityContextHolder.getContext().setAuthentication(authToken);
+                }
+            } catch (UsernameNotFoundException | JwtException e) {
+                logger.debug("Authentification JWT impossible : " + e.getMessage());
             }
         }
 
