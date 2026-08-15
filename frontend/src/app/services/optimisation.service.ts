@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, NgZone } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import SockJS from 'sockjs-client';
@@ -29,7 +29,7 @@ export class OptimisationService {
   private wsUrl = 'http://localhost:8080/ws-optimisation';
   private stompClient: Client | null = null;
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient, private zone: NgZone) {}
 
   lancerOptimisation(taskId: string): Observable<{ message: string; taskId: string }> {
     return this.http.post<{ message: string; taskId: string }>(
@@ -48,12 +48,14 @@ export class OptimisationService {
       client.debug = () => {};
       this.stompClient = client;
 
+      // Les callbacks SockJS/STOMP s'exécutent hors de la zone Angular :
+      // sans NgZone.run la vue ne serait jamais rafraîchie.
       client.connect({}, () => {
         client.subscribe(`/topic/optimisation/${taskId}`, message => {
-          observateur.next(JSON.parse(message.body) as MessageOptimisation);
+          this.zone.run(() => observateur.next(JSON.parse(message.body) as MessageOptimisation));
         });
-        onAbonne?.();
-      }, (erreur: any) => observateur.error(erreur));
+        this.zone.run(() => onAbonne?.());
+      }, (erreur: any) => this.zone.run(() => observateur.error(erreur)));
 
       return () => this.fermerConnexion();
     });

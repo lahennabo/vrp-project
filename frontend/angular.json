@@ -17,7 +17,8 @@
             "index": "src/index.html",
             "main": "src/main.ts",
             "polyfills": [
-              "zone.js"
+              "zone.js",
+              "src/sockjs-polyfill.ts"
             ],
             "tsConfig": "tsconfig.json",
             "assets": [

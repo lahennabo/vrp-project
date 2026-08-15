@@ -45,7 +45,6 @@ export class CarteComponent implements AfterViewInit, OnInit {
 
   initialiserCarte() {
     try {
-      console.log('Initialisation de la carte...');
       // Centrer sur la France pour voir Paris et Lyon
       this.map = L.map('map').setView([46.603354, 1.888334], 6);
 
@@ -53,12 +52,15 @@ export class CarteComponent implements AfterViewInit, OnInit {
         attribution: '© OpenStreetMap contributors'
       }).addTo(this.map);
 
-      console.log('Carte initialisée avec succès');
-      
-      // Réafficher les marqueurs maintenant que la carte est prête
+      // La carte est créée avant que le conteneur ait sa taille finale :
+      // sans invalidateSize() les couches sont dessinées hors du cadre visible.
+      this.map.invalidateSize();
+
+      // Réafficher les couches maintenant que la carte est prête
       this.afficherClients();
       this.afficherDepots();
-      
+      this.afficherTournéesSurCarte();
+
       // Ajuster la vue pour inclure tous les marqueurs
       this.ajusterVue();
     } catch (error) {
@@ -86,6 +88,7 @@ export class CarteComponent implements AfterViewInit, OnInit {
     });
     
     // Ajuster la vue de la carte pour inclure tous les marqueurs
+    this.map.invalidateSize();
     this.map.fitBounds(bounds.pad(0.1));
   }
 
