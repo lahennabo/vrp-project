@@ -1,0 +1,41 @@
+<h2 mat-dialog-title>@if (depot.id) { Modifier Dépôt } @else { Nouveau Dépôt }</h2>
+<mat-dialog-content>
+  <mat-form-field appearance="fill" class="full-width">
+    <mat-label>Nom</mat-label>
+    <input matInput [(ngModel)]="depot.nom" required>
+  </mat-form-field>
+
+  <mat-form-field appearance="fill" class="full-width">
+    <mat-label>Adresse</mat-label>
+    <input matInput [(ngModel)]="depot.adresse" required>
+  </mat-form-field>
+
+  <mat-form-field appearance="fill" class="full-width">
+    <mat-label>Code Postal</mat-label>
+    <input matInput [(ngModel)]="depot.codePostal">
+  </mat-form-field>
+
+  <mat-form-field appearance="fill" class="full-width">
+    <mat-label>Ville</mat-label>
+    <input matInput [(ngModel)]="depot.ville" required>
+  </mat-form-field>
+
+  <mat-form-field appearance="fill" class="full-width">
+    <mat-label>Pays</mat-label>
+    <input matInput [(ngModel)]="depot.pays">
+  </mat-form-field>
+
+  <mat-form-field appearance="fill" class="full-width">
+    <mat-label>Latitude</mat-label>
+    <input matInput type="number" [(ngModel)]="depot.latitude">
+  </mat-form-field>
+
+  <mat-form-field appearance="fill" class="full-width">
+    <mat-label>Longitude</mat-label>
+    <input matInput type="number" [(ngModel)]="depot.longitude">
+  </mat-form-field>
+</mat-dialog-content>
+<mat-dialog-actions>
+  <button mat-button (click)="onCancel()">Annuler</button>
+  <button mat-raised-button color="primary" (click)="onSave()">Enregistrer</button>
+</mat-dialog-actions>

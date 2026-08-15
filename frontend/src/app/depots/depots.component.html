@@ -1,0 +1,57 @@
+<div class="depots-container">
+  <div class="header">
+    <h2>Gestion des Dépôts</h2>
+    <button mat-raised-button color="primary" (click)="ouvrirDialogDepot()">
+      <mat-icon>add</mat-icon>
+      Nouveau Dépôt
+    </button>
+  </div>
+
+  <mat-card class="table-card">
+    @if (chargement) {
+      <div class="loading-spinner">
+        <mat-spinner></mat-spinner>
+      </div>
+    }
+
+    @if (!chargement) {
+      <table mat-table [dataSource]="depots" class="full-width">
+      <ng-container matColumnDef="nom">
+        <th mat-header-cell *matHeaderCellDef>Nom</th>
+        <td mat-cell *matCellDef="let depot">{{ depot.nom }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="adresse">
+        <th mat-header-cell *matHeaderCellDef>Adresse</th>
+        <td mat-cell *matCellDef="let depot">{{ depot.adresse }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="ville">
+        <th mat-header-cell *matHeaderCellDef>Ville</th>
+        <td mat-cell *matCellDef="let depot">{{ depot.ville }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef>Actions</th>
+        <td mat-cell *matCellDef="let depot">
+          <button mat-icon-button (click)="ouvrirDialogDepot(depot)">
+            <mat-icon>edit</mat-icon>
+          </button>
+          <button mat-icon-button (click)="supprimerDepot(depot.id)">
+            <mat-icon>delete</mat-icon>
+          </button>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="colonnesAffichees"></tr>
+      <tr mat-row *matRowDef="let row; columns: colonnesAffichees;"></tr>
+    </table>
+    }
+
+    @if (!chargement && depots.length === 0) {
+      <div class="no-data">
+        <p>Aucun dépôt trouvé</p>
+      </div>
+    }
+  </mat-card>
+</div>

@@ -1,0 +1,40 @@
+<div class="carte-container">
+  <div class="header">
+    <h2>Carte Interactive</h2>
+    <button mat-raised-button (click)="toggleTournees()" [color]="afficherTournees ? 'primary' : 'accent'">
+      <mat-icon>{{ afficherTournees ? 'visibility' : 'visibility_off' }}</mat-icon>
+      {{ afficherTournees ? 'Masquer les tournées' : 'Afficher les tournées' }}
+    </button>
+  </div>
+
+  <mat-card class="map-card">
+    @if (chargement) {
+      <div class="loading-spinner">
+        <mat-spinner></mat-spinner>
+      </div>
+    }
+    @if (!chargement) {
+      <div class="map-container">
+        <div id="map"></div>
+      </div>
+    }
+  </mat-card>
+
+  <div class="legend">
+    <h3>Légende</h3>
+    <div class="legend-item">
+      <div class="legend-marker client"></div>
+      <span>Clients</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-marker depot"></div>
+      <span>Dépôts</span>
+    </div>
+    @if (afficherTournees) {
+      <div class="legend-item">
+        <div class="legend-marker tournee"></div>
+        <span>Tournées optimisées</span>
+      </div>
+    }
+  </div>
+</div>

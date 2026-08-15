@@ -1,0 +1,62 @@
+<mat-sidenav-container class="full-height">
+  <mat-sidenav #sidenav [opened]="estConnecte" mode="side" class="sidenav">
+    <div class="user-info">
+      <h3>{{ utilisateur?.nomUtilisateur }}</h3>
+      <p>{{ utilisateur?.role }}</p>
+    </div>
+    <mat-divider></mat-divider>
+    <mat-nav-list>
+      <a mat-list-item (click)="naviguerVers('tableau-de-bord')">
+        <mat-icon matListItemIcon>dashboard</mat-icon>
+        Tableau de bord
+      </a>
+      <a mat-list-item (click)="naviguerVers('clients')">
+        <mat-icon matListItemIcon>people</mat-icon>
+        Clients
+      </a>
+      <a mat-list-item (click)="naviguerVers('vehicules')">
+        <mat-icon matListItemIcon>local_shipping</mat-icon>
+        Véhicules
+      </a>
+      @if (estAdmin()) {
+        <a mat-list-item (click)="naviguerVers('depots')">
+          <mat-icon matListItemIcon>warehouse</mat-icon>
+          Dépôts
+        </a>
+      }
+      @if (estAdmin()) {
+        <a mat-list-item (click)="naviguerVers('optimisation')">
+          <mat-icon matListItemIcon>settings</mat-icon>
+          Optimisation
+        </a>
+      }
+      <a mat-list-item (click)="naviguerVers('tournees')">
+        <mat-icon matListItemIcon>map</mat-icon>
+        Tournées
+      </a>
+      <a mat-list-item (click)="naviguerVers('carte')">
+        <mat-icon matListItemIcon>location_on</mat-icon>
+        Carte
+      </a>
+    </mat-nav-list>
+    <mat-divider></mat-divider>
+    <button mat-button (click)="deconnexion()" class="logout-btn">
+      <mat-icon>logout</mat-icon>
+      Déconnexion
+    </button>
+  </mat-sidenav>
+  <mat-sidenav-content>
+    <mat-toolbar color="primary">
+      <button mat-icon-button class="menu-button" (click)="sidenav.toggle()">
+        <mat-icon>menu</mat-icon>
+      </button>
+      <div class="menu-spacer"></div>
+      <h1>VRP Application</h1>
+      <span class="toolbar-spacer"></span>
+      @if (estConnecte) {
+        <button mat-button (click)="deconnexion()">Déconnexion</button>
+      }
+    </mat-toolbar>
+    <router-outlet></router-outlet>
+  </mat-sidenav-content>
+</mat-sidenav-container>

@@ -1,0 +1,83 @@
+.full-height {
+  height: 100vh;
+}
+
+.sidenav {
+  background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+  color: white;
+}
+
+.user-info {
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.user-details h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.user-details p {
+  margin: 5px 0 0 0;
+  font-size: 14px;
+  opacity: 0.8;
+}
+
+mat-nav-list {
+  padding: 10px 0;
+}
+
+a mat-list-item {
+  color: white;
+  cursor: pointer;
+}
+
+a mat-list-item:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.logout-section {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  padding: 20px;
+}
+
+.logout-section button {
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.content {
+  padding: 20px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+mat-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.menu-button {
+  flex-shrink: 0;
+}
+
+.menu-spacer {
+  width: 20px;
+  flex-shrink: 0;
+}
+
+mat-toolbar h1 {
+  margin: 0;
+  font-size: 20px;
+  flex: 1;
+  text-align: center;
+}
+
+.toolbar-spacer {
+  flex: 1 1 auto;
+}

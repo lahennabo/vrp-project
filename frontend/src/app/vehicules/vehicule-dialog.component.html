@@ -1,0 +1,45 @@
+<h2 mat-dialog-title>@if (vehicule.id) { Modifier Véhicule } @else { Nouveau Véhicule }</h2>
+<mat-dialog-content>
+  <mat-form-field appearance="fill" class="full-width">
+    <mat-label>Immatriculation</mat-label>
+    <input matInput [(ngModel)]="vehicule.immatriculation" required>
+  </mat-form-field>
+
+  <mat-form-field appearance="fill" class="full-width">
+    <mat-label>Modèle</mat-label>
+    <input matInput [(ngModel)]="vehicule.modele" required>
+  </mat-form-field>
+
+  <mat-form-field appearance="fill" class="full-width">
+    <mat-label>Capacité Poids (kg)</mat-label>
+    <input matInput type="number" [(ngModel)]="vehicule.capacitePoids" required>
+  </mat-form-field>
+
+  <mat-form-field appearance="fill" class="full-width">
+    <mat-label>Capacité Volume (m³)</mat-label>
+    <input matInput type="number" [(ngModel)]="vehicule.capaciteVolume">
+  </mat-form-field>
+
+  <mat-form-field appearance="fill" class="full-width">
+    <mat-label>Dépôt</mat-label>
+    <mat-select [(ngModel)]="vehicule.depotId">
+      @for (depot of depots; track depot.id) {
+        <mat-option [value]="depot.id">{{ depot.nom }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field appearance="fill" class="full-width">
+    <mat-label>Coût Kilomètre (€)</mat-label>
+    <input matInput type="number" [(ngModel)]="vehicule.coutKilometre">
+  </mat-form-field>
+
+  <mat-form-field appearance="fill" class="full-width">
+    <mat-label>Consommation (L/100km)</mat-label>
+    <input matInput type="number" [(ngModel)]="vehicule.consommation">
+  </mat-form-field>
+</mat-dialog-content>
+<mat-dialog-actions>
+  <button mat-button (click)="onCancel()">Annuler</button>
+  <button mat-raised-button color="primary" (click)="onSave()">Enregistrer</button>
+</mat-dialog-actions>

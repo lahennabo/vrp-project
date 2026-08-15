@@ -1,0 +1,69 @@
+<div class="clients-container">
+  <div class="header">
+    <h2>Gestion des Clients</h2>
+    @if (estAdmin) {
+      <button 
+        mat-raised-button 
+        color="primary" 
+        (click)="ouvrirDialogClient()">
+        <mat-icon>add</mat-icon>
+        Nouveau Client
+      </button>
+    }
+  </div>
+
+  <mat-card class="table-card">
+    @if (chargement) {
+      <div class="loading-spinner">
+        <mat-spinner></mat-spinner>
+      </div>
+    }
+
+    @if (!chargement) {
+      <table mat-table [dataSource]="clients" class="full-width">
+      <ng-container matColumnDef="nom">
+        <th mat-header-cell *matHeaderCellDef>Nom</th>
+        <td mat-cell *matCellDef="let client">{{ client.nom }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="adresse">
+        <th mat-header-cell *matHeaderCellDef>Adresse</th>
+        <td mat-cell *matCellDef="let client">{{ client.adresse }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="ville">
+        <th mat-header-cell *matHeaderCellDef>Ville</th>
+        <td mat-cell *matCellDef="let client">{{ client.ville }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="quantiteDemandee">
+        <th mat-header-cell *matHeaderCellDef>Quantité</th>
+        <td mat-cell *matCellDef="let client">{{ client.quantiteDemandee }} kg</td>
+      </ng-container>
+
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef>Actions</th>
+        <td mat-cell *matCellDef="let client">
+          @if (estAdmin) {
+            <button mat-icon-button (click)="ouvrirDialogClient(client)">
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button mat-icon-button color="warn" (click)="supprimerClient(client.id)">
+              <mat-icon>delete</mat-icon>
+            </button>
+          }
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="colonnesAffichees"></tr>
+      <tr mat-row *matRowDef="let row; columns: colonnesAffichees;"></tr>
+    </table>
+    }
+
+    @if (!chargement && clients.length === 0) {
+      <div class="no-data">
+        <p>Aucun client trouvé</p>
+      </div>
+    }
+  </mat-card>
+</div>

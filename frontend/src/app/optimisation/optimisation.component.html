@@ -1,0 +1,94 @@
+<div class="optimisation-container">
+  <h2>Optimisation des Tournées</h2>
+
+  <mat-card class="control-card">
+    <mat-card-content>
+      <p class="description">
+        Lancez le calcul d'optimisation pour générer les tournées de livraison optimales
+        en fonction des clients, véhicules et dépôts disponibles.
+      </p>
+      <button 
+        mat-raised-button 
+        color="primary" 
+        (click)="lancerOptimisation()"
+        [disabled]="calculEnCours">
+        @if (!calculEnCours) {
+          <mat-icon>play_arrow</mat-icon>
+        } @else {
+          <mat-spinner diameter="20"></mat-spinner>
+        }
+        {{ calculEnCours ? 'Calcul en cours...' : 'Lancer l\'optimisation' }}
+      </button>
+    </mat-card-content>
+  </mat-card>
+
+  @if (resultat) {
+    <mat-card class="result-card">
+    <mat-card-header>
+      <mat-card-title>Résultats de l'optimisation</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="result-grid">
+        <div class="result-item">
+          <mat-icon>check_circle</mat-icon>
+          <div class="result-label">Statut</div>
+          <div class="result-value">{{ resultat.statut }}</div>
+        </div>
+        <div class="result-item">
+          <mat-icon>local_shipping</mat-icon>
+          <div class="result-label">Véhicules utilisés</div>
+          <div class="result-value">{{ resultat.nombreVehiculesUtilises }}</div>
+        </div>
+        <div class="result-item">
+          <mat-icon>route</mat-icon>
+          <div class="result-label">Distance totale</div>
+          <div class="result-value">{{ resultat.distanceTotale }} km</div>
+        </div>
+        <div class="result-item">
+          <mat-icon>schedule</mat-icon>
+          <div class="result-label">Temps total</div>
+          <div class="result-value">{{ resultat.tempsTotal }} min</div>
+        </div>
+        <div class="result-item">
+          <mat-icon>euro</mat-icon>
+          <div class="result-label">Coût estimé</div>
+          <div class="result-value">{{ resultat.coutTotal }} €</div>
+        </div>
+      </div>
+
+      @if (resultat.distanceMatrix && resultat.distanceMatrix.length > 0) {
+        <div class="matrix-section">
+          <h3>Matrice de Distances (kilomètres)</h3>
+          <div class="matrix-info">
+            <small>Taille de la matrice: {{ resultat.distanceMatrix.length }}x{{ resultat.distanceMatrix[0]?.length }}</small>
+          </div>
+          <div class="matrix-container">
+            <table class="distance-matrix">
+              <thead>
+                <tr>
+                  <th>De \ À</th>
+                  <th *ngFor="let i of resultat.distanceMatrix[0]; let j = index">{{ j }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let row of resultat.distanceMatrix; let i = index">
+                  <td><strong>{{ i }}</strong></td>
+                  <td *ngFor="let cell of row; let j = index">{{ (cell / 1000).toFixed(2) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="matrix-note">
+            <small>Les indices 0-{{ resultat.distanceMatrix.length - 1 }} représentent : dépôts d'abord, puis clients</small>
+          </p>
+        </div>
+      } @else {
+        <div class="matrix-section">
+          <p style="color: red;">Matrice non disponible ou vide</p>
+          <p><small>distanceMatrix: {{ resultat?.distanceMatrix }}</small></p>
+        </div>
+      }
+    </mat-card-content>
+  </mat-card>
+  }
+</div>

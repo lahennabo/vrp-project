@@ -1,0 +1,66 @@
+<div class="vehicules-container">
+  <div class="header">
+    <h2>Gestion des Véhicules</h2>
+    @if (estAdmin) {
+      <button mat-raised-button color="primary" (click)="ouvrirDialogVehicule()">
+        <mat-icon>add</mat-icon>
+        Nouveau Véhicule
+      </button>
+    }
+  </div>
+
+  <mat-card class="table-card">
+    @if (chargement) {
+      <div class="loading-spinner">
+        <mat-spinner></mat-spinner>
+      </div>
+    }
+
+    @if (!chargement) {
+      <table mat-table [dataSource]="vehicules" class="full-width">
+      <ng-container matColumnDef="immatriculation">
+        <th mat-header-cell *matHeaderCellDef>Immatriculation</th>
+        <td mat-cell *matCellDef="let vehicule">{{ vehicule.immatriculation }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="modele">
+        <th mat-header-cell *matHeaderCellDef>Modèle</th>
+        <td mat-cell *matCellDef="let vehicule">{{ vehicule.modele }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="capacitePoids">
+        <th mat-header-cell *matHeaderCellDef>Capacité (kg)</th>
+        <td mat-cell *matCellDef="let vehicule">{{ vehicule.capacitePoids }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="depot">
+        <th mat-header-cell *matHeaderCellDef>Dépôt</th>
+        <td mat-cell *matCellDef="let vehicule">{{ vehicule.depot?.nom || 'N/A' }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef>Actions</th>
+        <td mat-cell *matCellDef="let vehicule">
+          @if (estAdmin) {
+            <button mat-icon-button (click)="ouvrirDialogVehicule(vehicule)">
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button mat-icon-button (click)="supprimerVehicule(vehicule.id)">
+              <mat-icon>delete</mat-icon>
+            </button>
+          }
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="colonnesAffichees"></tr>
+      <tr mat-row *matRowDef="let row; columns: colonnesAffichees;"></tr>
+    </table>
+    }
+
+    @if (!chargement && vehicules.length === 0) {
+      <div class="no-data">
+        <p>Aucun véhicule trouvé</p>
+      </div>
+    }
+  </mat-card>
+</div>

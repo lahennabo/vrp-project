@@ -1,0 +1,107 @@
+.optimisation-container {
+  padding: 20px;
+}
+
+h2 {
+  margin-bottom: 20px;
+  color: #333;
+}
+
+.control-card {
+  margin-bottom: 20px;
+  padding: 20px;
+}
+
+.description {
+  margin-bottom: 20px;
+  color: #666;
+  line-height: 1.6;
+}
+
+.result-card {
+  padding: 20px;
+}
+
+.result-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px;
+  margin-top: 20px;
+}
+
+.result-item {
+  text-align: center;
+  padding: 20px;
+  background: #f5f5f5;
+  border-radius: 8px;
+}
+
+.result-item mat-icon {
+  font-size: 48px;
+  color: #667eea;
+  margin-bottom: 10px;
+}
+
+.result-label {
+  font-size: 14px;
+  color: #666;
+  margin-bottom: 5px;
+}
+
+.result-value {
+  font-size: 24px;
+  font-weight: bold;
+  color: #333;
+}
+
+.matrix-section {
+  margin-top: 30px;
+  padding: 20px;
+  background: #f9f9f9;
+  border-radius: 8px;
+}
+
+.matrix-section h3 {
+  margin-bottom: 15px;
+  color: #333;
+  font-size: 18px;
+}
+
+.matrix-container {
+  overflow-x: auto;
+  margin-top: 15px;
+}
+
+.distance-matrix {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.distance-matrix th,
+.distance-matrix td {
+  padding: 8px;
+  text-align: center;
+  border: 1px solid #ddd;
+  min-width: 60px;
+}
+
+.distance-matrix th {
+  background: #667eea;
+  color: white;
+  font-weight: bold;
+}
+
+.distance-matrix tr:nth-child(even) {
+  background: #f5f5f5;
+}
+
+.distance-matrix tr:hover {
+  background: #e8e8e8;
+}
+
+.matrix-note {
+  margin-top: 15px;
+  color: #666;
+  font-style: italic;
+}

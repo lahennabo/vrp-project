@@ -1,0 +1,96 @@
+<h2 mat-dialog-title>{{ estEdition ? 'Modifier le Client' : 'Nouveau Client' }}</h2>
+<mat-dialog-content>
+  <form [formGroup]="clientForm" class="dialog-form">
+    <div class="form-row">
+      <mat-form-field appearance="outline" class="half-width">
+        <mat-label>Nom</mat-label>
+        <input matInput formControlName="nom" required>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="half-width">
+        <mat-label>Ville</mat-label>
+        <input matInput formControlName="ville" required>
+      </mat-form-field>
+    </div>
+
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Adresse</mat-label>
+      <input matInput formControlName="adresse" required>
+    </mat-form-field>
+
+    <div class="form-row">
+      <mat-form-field appearance="outline" class="half-width">
+        <mat-label>Latitude</mat-label>
+        <input matInput type="number" step="any" formControlName="latitude">
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="half-width">
+        <mat-label>Longitude</mat-label>
+        <input matInput type="number" step="any" formControlName="longitude">
+      </mat-form-field>
+    </div>
+
+    <div class="form-row">
+      <mat-form-field appearance="outline" class="half-width">
+        <mat-label>Code Postal</mat-label>
+        <input matInput formControlName="codePostal">
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="half-width">
+        <mat-label>Pays</mat-label>
+        <input matInput formControlName="pays">
+      </mat-form-field>
+    </div>
+
+    <div class="form-row">
+      <mat-form-field appearance="outline" class="half-width">
+        <mat-label>Quantité demandée (kg)</mat-label>
+        <input matInput type="number" formControlName="quantiteDemandee" required>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="half-width">
+        <mat-label>Temps de service (min)</mat-label>
+        <input matInput type="number" formControlName="tempsService">
+      </mat-form-field>
+    </div>
+
+    <div class="form-row">
+      <mat-form-field appearance="outline" class="half-width">
+        <mat-label>Fenêtre début</mat-label>
+        <input matInput type="time" formControlName="fenetreDebut">
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="half-width">
+        <mat-label>Fenêtre fin</mat-label>
+        <input matInput type="time" formControlName="fenetreFin">
+      </mat-form-field>
+    </div>
+
+    <div class="form-row">
+      <mat-form-field appearance="outline" class="half-width">
+        <mat-label>Téléphone</mat-label>
+        <input matInput formControlName="telephone">
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="half-width">
+        <mat-label>Email</mat-label>
+        <input matInput type="email" formControlName="email">
+      </mat-form-field>
+    </div>
+
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Priorité</mat-label>
+      <mat-select formControlName="priorite">
+        <mat-option value="1">Basse</mat-option>
+        <mat-option value="2">Moyenne</mat-option>
+        <mat-option value="3">Haute</mat-option>
+      </mat-select>
+    </mat-form-field>
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button (click)="annuler()">Annuler</button>
+  <button mat-raised-button color="primary" (click)="onSubmit()" [disabled]="clientForm.invalid">
+    {{ estEdition ? 'Modifier' : 'Créer' }}
+  </button>
+</mat-dialog-actions>
