@@ -1,4 +1,4 @@
-import { Component, OnDestroy } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy } from '@angular/core';
 import { OptimisationService, MessageOptimisation } from '../services/optimisation.service';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatCardModule } from '@angular/material/card';
@@ -20,7 +20,8 @@ export class OptimisationComponent implements OnDestroy {
 
   constructor(
     private optimisationService: OptimisationService,
-    private snackBar: MatSnackBar
+    private snackBar: MatSnackBar,
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnDestroy() {
@@ -38,6 +39,7 @@ export class OptimisationComponent implements OnDestroy {
       error: () => {
         this.calculEnCours = false;
         this.snackBar.open('Connexion au suivi d\'optimisation impossible', 'Fermer', { duration: 4000 });
+        this.cdr.markForCheck();
       }
     });
   }
@@ -49,10 +51,15 @@ export class OptimisationComponent implements OnDestroy {
         this.calculEnCours = false;
         this.optimisationService.fermerConnexion();
         this.snackBar.open('Erreur lors du lancement du calcul', 'Fermer', { duration: 3000 });
+        this.cdr.markForCheck();
       }
     });
   }
 
+  /**
+   * Les messages STOMP arrivent hors du cycle de detection : l'application est
+   * sans zone, il faut donc demander explicitement un rafraichissement.
+   */
   private traiterMessage(message: MessageOptimisation) {
     if (message.statut === 'EN_COURS') {
       return;
@@ -63,6 +70,7 @@ export class OptimisationComponent implements OnDestroy {
 
     if (message.statut !== 'SUCCES' || !message.resultat) {
       this.snackBar.open(message.message || 'Erreur lors de l\'optimisation', 'Fermer', { duration: 5000 });
+      this.cdr.markForCheck();
       return;
     }
 
@@ -77,5 +85,6 @@ export class OptimisationComponent implements OnDestroy {
     };
 
     this.snackBar.open(message.message || 'Optimisation terminée', 'Fermer', { duration: 4000 });
+    this.cdr.markForCheck();
   }
 }
