@@ -4,16 +4,22 @@ import com.vrp.entite.Client;
 import com.vrp.entite.Depot;
 import com.vrp.entite.Vehicule;
 import lombok.Data;
-import lombok.NoArgsConstructor;
-import lombok.AllArgsConstructor;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Data
 public class VRPSolveur {
+
+    private static final double VITESSE_MOYENNE_KM_H = 50.0;
+    private static final long DISTANCE_PAR_DEFAUT_METRES = 10000;
+    private static final double CAPACITE_PAR_DEFAUT = 1000.0;
+    private static final double DEMANDE_PAR_DEFAUT = 100.0;
 
     private List<Depot> depots;
     private List<Client> clients;
@@ -21,41 +27,55 @@ public class VRPSolveur {
     private long[][] distanceMatrix;
     private long[][] timeMatrix;
 
-    public ResultatVRP resoudre() {
-        calculerMatricesDistances();
+    private Map<Long, Integer> indexParDepotId = new HashMap<>();
+    private Map<Long, Integer> indexParClientId = new HashMap<>();
 
+    public ResultatVRP resoudre() {
         ResultatVRP resultat = new ResultatVRP();
         resultat.setTournees(new ArrayList<>());
+        resultat.setClientsNonServis(new ArrayList<>());
+
+        if (depots == null || depots.isEmpty() || clients == null || clients.isEmpty()
+                || vehicules == null || vehicules.isEmpty()) {
+            resultat.setStatut("ECHEC");
+            resultat.setMessage("Optimisation impossible : il faut au moins un dépôt, un client et un véhicule actifs");
+            resultat.setDistanceMatrix(new long[0][0]);
+            return resultat;
+        }
+
+        indexerLocations();
+        calculerMatricesDistances();
+
         resultat.setStatut("SUCCES");
         resultat.setMessage("Optimisation terminée avec succès");
 
-        // Étape 1 : Assigner chaque client au dépôt le plus proche
         Map<Integer, List<Client>> clientsParDepot = assignerClientsAuxDepots();
 
-        // Étape 2 : Pour chaque dépôt, créer des tournées avec ses clients
         long distanceTotale = 0;
         int nombreVehiculesUtilises = 0;
+        // Un véhicule ne peut servir qu'une seule tournée par optimisation
+        Set<Long> vehiculesDejaUtilises = new HashSet<>();
 
         for (Map.Entry<Integer, List<Client>> entry : clientsParDepot.entrySet()) {
             Integer depotIndex = entry.getKey();
-            List<Client> clientsDuDepot = entry.getValue();
+            Long depotId = depots.get(depotIndex).getId();
 
-            if (clientsDuDepot.isEmpty()) {
+            List<Client> clientsNonAssignes = new ArrayList<>(entry.getValue());
+            if (clientsNonAssignes.isEmpty()) {
                 continue;
             }
 
-            // Trouver les véhicules assignés à ce dépôt
             List<Vehicule> vehiculesDuDepot = vehicules.stream()
-                .filter(v -> v.getDepot() != null && depots.indexOf(v.getDepot()) == depotIndex)
-                .toList();
+                    .filter(v -> !vehiculesDejaUtilises.contains(v.getId()))
+                    .filter(v -> v.getDepot() != null && depotId.equals(v.getDepot().getId()))
+                    .toList();
 
             if (vehiculesDuDepot.isEmpty()) {
-                // Si aucun véhicule n'est assigné, utiliser tous les véhicules
-                vehiculesDuDepot = vehicules;
+                // Aucun véhicule rattaché à ce dépôt : utiliser ceux encore disponibles
+                vehiculesDuDepot = vehicules.stream()
+                        .filter(v -> !vehiculesDejaUtilises.contains(v.getId()))
+                        .toList();
             }
-
-            // Créer des tournées pour ce dépôt
-            List<Client> clientsNonAssignes = new ArrayList<>(clientsDuDepot);
 
             for (Vehicule vehicule : vehiculesDuDepot) {
                 if (clientsNonAssignes.isEmpty()) {
@@ -63,12 +83,21 @@ public class VRPSolveur {
                 }
 
                 TourneeVRP tournee = creerTourneePourDepot(vehicule, clientsNonAssignes, depotIndex);
-                if (tournee.getRoute().size() > 1) {
+                if (tournee.getRoute().size() > 2) {
+                    vehiculesDejaUtilises.add(vehicule.getId());
                     nombreVehiculesUtilises++;
                     distanceTotale += tournee.getDistance();
                     resultat.getTournees().add(tournee);
                 }
             }
+
+            // Clients que la capacité disponible n'a pas permis de servir
+            clientsNonAssignes.forEach(c -> resultat.getClientsNonServis().add(c.getId()));
+        }
+
+        if (!resultat.getClientsNonServis().isEmpty()) {
+            resultat.setMessage("Optimisation terminée : " + resultat.getClientsNonServis().size()
+                    + " client(s) non servi(s), capacité ou nombre de véhicules insuffisant");
         }
 
         resultat.setDistanceTotale(distanceTotale);
@@ -78,8 +107,20 @@ public class VRPSolveur {
         return resultat;
     }
 
+    private void indexerLocations() {
+        indexParDepotId = new LinkedHashMap<>();
+        indexParClientId = new LinkedHashMap<>();
+
+        for (int i = 0; i < depots.size(); i++) {
+            indexParDepotId.put(depots.get(i).getId(), i);
+        }
+        for (int i = 0; i < clients.size(); i++) {
+            indexParClientId.put(clients.get(i).getId(), depots.size() + i);
+        }
+    }
+
     private Map<Integer, List<Client>> assignerClientsAuxDepots() {
-        Map<Integer, List<Client>> clientsParDepot = new HashMap<>();
+        Map<Integer, List<Client>> clientsParDepot = new LinkedHashMap<>();
 
         for (Client client : clients) {
             int depotIndexLePlusProche = 0;
@@ -87,12 +128,14 @@ public class VRPSolveur {
 
             for (int i = 0; i < depots.size(); i++) {
                 Depot depot = depots.get(i);
-                double distance = calculerDistance(
-                    depot.getLatitude() != null ? depot.getLatitude() : 0.0,
-                    depot.getLongitude() != null ? depot.getLongitude() : 0.0,
-                    client.getLatitude() != null ? client.getLatitude() : 0.0,
-                    client.getLongitude() != null ? client.getLongitude() : 0.0
-                );
+                if (!aDesCoordonnees(depot.getLatitude(), depot.getLongitude())
+                        || !aDesCoordonnees(client.getLatitude(), client.getLongitude())) {
+                    continue;
+                }
+
+                double distance = calculerDistanceHaversine(
+                        depot.getLatitude(), depot.getLongitude(),
+                        client.getLatitude(), client.getLongitude());
 
                 if (distance < distanceMin) {
                     distanceMin = distance;
@@ -108,178 +151,128 @@ public class VRPSolveur {
 
     private TourneeVRP creerTourneePourDepot(Vehicule vehicule, List<Client> clientsDisponibles, int depotIndex) {
         TourneeVRP tournee = new TourneeVRP();
-        tournee.setVehiculeId(vehicule.getId().intValue());
-        tournee.setRoute(new ArrayList<>());
+        tournee.setVehiculeId(vehicule.getId());
 
-        // Utiliser le dépôt spécifié par index
         Depot depot = depots.get(depotIndex);
-        double capaciteRestante = vehicule.getCapacitePoids() != null ? vehicule.getCapacitePoids() : 1000.0;
+        double capaciteRestante = vehicule.getCapacitePoids() != null
+                ? vehicule.getCapacitePoids()
+                : CAPACITE_PAR_DEFAUT;
 
         List<Integer> route = new ArrayList<>();
-        route.add(depotIndex); // Index du dépôt spécifié
-
-        List<Client> clientsAssignes = new ArrayList<>();
-        double positionLat = depot.getLatitude() != null ? depot.getLatitude() : 0.0;
-        double positionLon = depot.getLongitude() != null ? depot.getLongitude() : 0.0;
-
-        while (!clientsDisponibles.isEmpty()) {
-            // Trouver le client le plus proche qui respecte la capacité
-            Client clientProche = null;
-            double distanceMin = Double.MAX_VALUE;
-
-            for (Client client : clientsDisponibles) {
-                double demande = client.getQuantiteDemandee() != null ? client.getQuantiteDemandee() : 100.0;
-                if (demande <= capaciteRestante) {
-                    double distance = calculerDistance(positionLat, positionLon,
-                            client.getLatitude() != null ? client.getLatitude() : 0.0,
-                            client.getLongitude() != null ? client.getLongitude() : 0.0);
-                    if (distance < distanceMin) {
-                        distanceMin = distance;
-                        clientProche = client;
-                    }
-                }
-            }
-
-            if (clientProche == null) {
-                break; // Plus de clients possibles avec la capacité restante
-            }
-
-            clientsAssignes.add(clientProche);
-            clientsDisponibles.remove(clientProche);
-            capaciteRestante -= clientProche.getQuantiteDemandee() != null ? clientProche.getQuantiteDemandee() : 100.0;
-            positionLat = clientProche.getLatitude() != null ? clientProche.getLatitude() : 0.0;
-            positionLon = clientProche.getLongitude() != null ? clientProche.getLongitude() : 0.0;
-            
-            // Ajouter l'index du client dans la route
-            int clientIndex = depots.size() + clients.indexOf(clientProche);
-            route.add(clientIndex);
-        }
-
-        // Retourner au dépôt
         route.add(depotIndex);
-        tournee.setRoute(route);
 
-        // Calculer la distance totale de la tournée
-        long distanceTotale = 0;
-        for (int i = 0; i < route.size() - 1; i++) {
-            distanceTotale += distanceMatrix[route.get(i)][route.get(i + 1)];
-        }
-        tournee.setDistance(distanceTotale);
-        tournee.setTemps((long)(distanceTotale / 50.0 * 60.0)); // 50 km/h moyen
-
-        return tournee;
-    }
-
-    private TourneeVRP creerTournee(Vehicule vehicule, List<Client> clientsDisponibles) {
-        TourneeVRP tournee = new TourneeVRP();
-        tournee.setVehiculeId(vehicule.getId().intValue());
-        tournee.setRoute(new ArrayList<>());
-
-        // Commencer par le dépôt
-        Depot depot = vehicule.getDepot();
-        double capaciteRestante = vehicule.getCapacitePoids() != null ? vehicule.getCapacitePoids() : 1000.0;
-
-        List<Integer> route = new ArrayList<>();
-        route.add(0); // Index du dépôt
-
-        List<Client> clientsAssignes = new ArrayList<>();
-        double positionLat = depot.getLatitude() != null ? depot.getLatitude() : 0.0;
-        double positionLon = depot.getLongitude() != null ? depot.getLongitude() : 0.0;
+        Double positionLat = depot.getLatitude();
+        Double positionLon = depot.getLongitude();
 
         while (!clientsDisponibles.isEmpty()) {
-            // Trouver le client le plus proche qui respecte la capacité
             Client clientProche = null;
             double distanceMin = Double.MAX_VALUE;
 
             for (Client client : clientsDisponibles) {
-                double demande = client.getQuantiteDemandee() != null ? client.getQuantiteDemandee() : 100.0;
-                if (demande <= capaciteRestante) {
-                    double distance = calculerDistance(positionLat, positionLon,
-                            client.getLatitude() != null ? client.getLatitude() : 0.0,
-                            client.getLongitude() != null ? client.getLongitude() : 0.0);
-                    if (distance < distanceMin) {
-                        distanceMin = distance;
-                        clientProche = client;
-                    }
+                double demande = client.getQuantiteDemandee() != null
+                        ? client.getQuantiteDemandee()
+                        : DEMANDE_PAR_DEFAUT;
+                if (demande > capaciteRestante) {
+                    continue;
+                }
+
+                double distance = distanceEntre(positionLat, positionLon,
+                        client.getLatitude(), client.getLongitude());
+                if (distance < distanceMin) {
+                    distanceMin = distance;
+                    clientProche = client;
                 }
             }
 
             if (clientProche == null) {
-                break; // Plus de clients possibles avec la capacité restante
+                break; // Plus aucun client compatible avec la capacité restante
             }
 
-            clientsAssignes.add(clientProche);
             clientsDisponibles.remove(clientProche);
-            capaciteRestante -= clientProche.getQuantiteDemandee() != null ? clientProche.getQuantiteDemandee() : 100.0;
-            positionLat = clientProche.getLatitude() != null ? clientProche.getLatitude() : 0.0;
-            positionLon = clientProche.getLongitude() != null ? clientProche.getLongitude() : 0.0;
-            
-            // Ajouter l'index du client dans la route
-            int clientIndex = depots.size() + clients.indexOf(clientProche);
-            route.add(clientIndex);
+            capaciteRestante -= clientProche.getQuantiteDemandee() != null
+                    ? clientProche.getQuantiteDemandee()
+                    : DEMANDE_PAR_DEFAUT;
+            positionLat = clientProche.getLatitude();
+            positionLon = clientProche.getLongitude();
+
+            route.add(indexParClientId.get(clientProche.getId()));
         }
 
-        // Retourner au dépôt
-        route.add(0);
+        route.add(depotIndex); // Retour au dépôt
         tournee.setRoute(route);
 
-        // Calculer la distance totale de la tournée
         long distanceTotale = 0;
         for (int i = 0; i < route.size() - 1; i++) {
             distanceTotale += distanceMatrix[route.get(i)][route.get(i + 1)];
         }
         tournee.setDistance(distanceTotale);
-        tournee.setTemps((long)(distanceTotale / 50.0 * 60.0)); // 50 km/h moyen
+        tournee.setTemps(dureeEnMinutes(distanceTotale));
 
         return tournee;
-    }
-
-    private double calculerDistance(double lat1, double lon1, double lat2, double lon2) {
-        return calculerDistanceHaversine(lat1, lon1, lat2, lon2);
     }
 
     public void calculerMatricesDistances() {
+        if (indexParDepotId.isEmpty() && indexParClientId.isEmpty()) {
+            indexerLocations();
+        }
+
         int nombreLocations = depots.size() + clients.size();
         distanceMatrix = new long[nombreLocations][nombreLocations];
         timeMatrix = new long[nombreLocations][nombreLocations];
 
-        // Pour l'instant, utiliser une distance euclidienne simplifiée
-        // Dans une implémentation réelle, utiliser l'API OSRM
+        // Distances à vol d'oiseau (Haversine) ; une implémentation réelle
+        // interrogerait un service de routage comme OSRM.
         for (int i = 0; i < nombreLocations; i++) {
             for (int j = 0; j < nombreLocations; j++) {
                 if (i == j) {
-                    distanceMatrix[i][j] = 0;
-                    timeMatrix[i][j] = 0;
-                } else {
-                    double lat1, lon1, lat2, lon2;
-
-                    if (i < depots.size()) {
-                        lat1 = depots.get(i).getLatitude();
-                        lon1 = depots.get(i).getLongitude();
-                    } else {
-                        lat1 = clients.get(i - depots.size()).getLatitude();
-                        lon1 = clients.get(i - depots.size()).getLongitude();
-                    }
-
-                    if (j < depots.size()) {
-                        lat2 = depots.get(j).getLatitude();
-                        lon2 = depots.get(j).getLongitude();
-                    } else {
-                        lat2 = clients.get(j - depots.size()).getLatitude();
-                        lon2 = clients.get(j - depots.size()).getLongitude();
-                    }
-
-                    if (lat1 != 0.0 &&!Double.isNaN(lat1) && lon1 != 0.0 && !Double.isNaN(lon1) && 
-                        lat2 != 0.0 && !Double.isNaN(lat2) && lon2 != 0.0 && !Double.isNaN(lon2)) {
-                        distanceMatrix[i][j] = (long) calculerDistanceHaversine(lat1, lon1, lat2, lon2);
-                        timeMatrix[i][j] = (long) (distanceMatrix[i][j] / 50 * 60); // 50 km/h moyen
-                    } else {
-                        distanceMatrix[i][j] = 10000; // Distance par défaut
-                        timeMatrix[i][j] = 120; // 2 heures par défaut
-                    }
+                    continue;
                 }
+
+                Double lat1 = latitudeDe(i);
+                Double lon1 = longitudeDe(i);
+                Double lat2 = latitudeDe(j);
+                Double lon2 = longitudeDe(j);
+
+                if (aDesCoordonnees(lat1, lon1) && aDesCoordonnees(lat2, lon2)) {
+                    distanceMatrix[i][j] = (long) calculerDistanceHaversine(lat1, lon1, lat2, lon2);
+                } else {
+                    distanceMatrix[i][j] = DISTANCE_PAR_DEFAUT_METRES;
+                }
+                timeMatrix[i][j] = dureeEnMinutes(distanceMatrix[i][j]);
             }
         }
+    }
+
+    private Double latitudeDe(int locationIndex) {
+        return locationIndex < depots.size()
+                ? depots.get(locationIndex).getLatitude()
+                : clients.get(locationIndex - depots.size()).getLatitude();
+    }
+
+    private Double longitudeDe(int locationIndex) {
+        return locationIndex < depots.size()
+                ? depots.get(locationIndex).getLongitude()
+                : clients.get(locationIndex - depots.size()).getLongitude();
+    }
+
+    /** Une coordonnée nulle, NaN ou (0,0) est considérée comme non renseignée. */
+    private boolean aDesCoordonnees(Double latitude, Double longitude) {
+        return latitude != null && longitude != null
+                && !Double.isNaN(latitude) && !Double.isNaN(longitude)
+                && (latitude != 0.0 || longitude != 0.0);
+    }
+
+    /** Distance en mètres, avec une valeur de repli si une coordonnée manque. */
+    private double distanceEntre(Double lat1, Double lon1, Double lat2, Double lon2) {
+        if (!aDesCoordonnees(lat1, lon1) || !aDesCoordonnees(lat2, lon2)) {
+            return DISTANCE_PAR_DEFAUT_METRES;
+        }
+        return calculerDistanceHaversine(lat1, lon1, lat2, lon2);
+    }
+
+    /** Convertit une distance en mètres en durée de trajet en minutes. */
+    public static long dureeEnMinutes(long distanceMetres) {
+        return Math.round(distanceMetres / 1000.0 / VITESSE_MOYENNE_KM_H * 60.0);
     }
 
     private double calculerDistanceHaversine(double lat1, double lon1, double lat2, double lon2) {

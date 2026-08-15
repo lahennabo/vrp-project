@@ -1,4 +1,4 @@
-import { Component, ViewChild } from '@angular/core';
+import { Component, OnDestroy, ViewChild } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatButtonModule } from '@angular/material/button';
@@ -8,6 +8,8 @@ import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatListModule } from '@angular/material/list';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatSidenav } from '@angular/material/sidenav';
+import { Subscription } from 'rxjs';
+import { AuthService } from './services/auth.service';
 
 @Component({
   selector: 'app-root',
@@ -16,32 +18,27 @@ import { MatSidenav } from '@angular/material/sidenav';
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.scss']
 })
-export class AppComponent {
+export class AppComponent implements OnDestroy {
   title = 'vrp-frontend';
   estConnecte = false;
   utilisateur: any = null;
 
-  constructor(private router: Router) {
-    this.verifierConnexion();
+  private abonnement: Subscription;
+
+  constructor(private router: Router, private authService: AuthService) {
+    // La barre d'outils suit l'état de connexion sans rechargement de page.
+    this.abonnement = this.authService.utilisateurConnecte$.subscribe(utilisateur => {
+      this.utilisateur = utilisateur;
+      this.estConnecte = !!utilisateur;
+    });
   }
 
-  verifierConnexion() {
-    const token = localStorage.getItem('token');
-    this.estConnecte = !!token;
-    if (token) {
-      this.utilisateur = {
-        nomUtilisateur: localStorage.getItem('nomUtilisateur'),
-        role: localStorage.getItem('role')
-      };
-    }
+  ngOnDestroy() {
+    this.abonnement.unsubscribe();
   }
 
   deconnexion() {
-    localStorage.removeItem('token');
-    localStorage.removeItem('role');
-    localStorage.removeItem('nomUtilisateur');
-    this.estConnecte = false;
-    this.utilisateur = null;
+    this.authService.deconnexion();
     this.router.navigate(['/connexion']);
   }
 

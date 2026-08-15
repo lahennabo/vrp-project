@@ -1,7 +1,9 @@
 package com.vrp.controleur;
 
-import com.vrp.entite.Utilisateur;
+import com.vrp.dto.InscriptionRequete;
+import com.vrp.dto.UtilisateurReponse;
 import com.vrp.service.AuthenticationService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,9 +21,8 @@ public class AuthenticationController {
     }
 
     @PostMapping("/inscription")
-    public ResponseEntity<Utilisateur> inscrire(@RequestBody Utilisateur utilisateur) {
-        Utilisateur utilisateurCree = authenticationService.inscrire(utilisateur);
-        return ResponseEntity.ok(utilisateurCree);
+    public ResponseEntity<UtilisateurReponse> inscrire(@Valid @RequestBody InscriptionRequete requete) {
+        return ResponseEntity.ok(UtilisateurReponse.depuis(authenticationService.inscrire(requete)));
     }
 
     @PostMapping("/connexion")

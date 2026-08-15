@@ -7,13 +7,12 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
-import { MatSelectModule } from '@angular/material/select';
 import { CommonModule } from '@angular/common';
 
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [ReactiveFormsModule, MatCardModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatSelectModule, CommonModule],
+  imports: [ReactiveFormsModule, MatCardModule, MatFormFieldModule, MatInputModule, MatButtonModule, CommonModule],
   templateUrl: './register.component.html',
   styleUrls: ['./register.component.scss']
 })
@@ -30,8 +29,8 @@ export class RegisterComponent {
     this.registerForm = this.fb.group({
       nomUtilisateur: ['', [Validators.required, Validators.minLength(3)]],
       email: ['', [Validators.required, Validators.email]],
-      motDePasse: ['', [Validators.required, Validators.minLength(6)]],
-      role: ['CLIENT', Validators.required]
+      // Le rôle n'est pas choisi ici : le serveur crée toujours un compte CLIENT.
+      motDePasse: ['', [Validators.required, Validators.minLength(8)]]
     });
   }
 
@@ -49,7 +48,10 @@ export class RegisterComponent {
       },
       error: (erreur) => {
         this.chargement = false;
-        this.snackBar.open('Erreur lors de l\'inscription', 'Fermer', { duration: 3000 });
+        const message = erreur.status === 409
+          ? (erreur.error?.message ?? 'Nom d\'utilisateur ou email déjà utilisé')
+          : 'Erreur lors de l\'inscription';
+        this.snackBar.open(message, 'Fermer', { duration: 4000 });
       }
     });
   }

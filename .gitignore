@@ -1,0 +1,25 @@
+# Build
+target/
+build/
+dist/
+*.class
+*.jar
+*.war
+
+# Node
+node_modules/
+.angular/
+npm-debug.log*
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local config
+*.local.properties
+.env

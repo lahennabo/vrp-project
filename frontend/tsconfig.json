@@ -29,9 +29,5 @@
     "strictInjectionParameters": true,
     "strictInputAccessModifiers": true,
     "strictTemplates": true
-  },
-  "exclude": [
-    "src/app/guards/admin.guard.ts",
-    "src/app/guards/auth.guard.ts"
-  ]
+  }
 }

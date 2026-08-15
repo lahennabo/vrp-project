@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Data
@@ -16,4 +17,6 @@ public class ResultatVRP {
     private String statut;
     private String message;
     private long[][] distanceMatrix;
+    /** Clients qu'aucun véhicule disponible n'a pu servir. */
+    private List<Long> clientsNonServis = new ArrayList<>();
 }

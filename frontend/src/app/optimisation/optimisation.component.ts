@@ -1,5 +1,5 @@
-import { Component } from '@angular/core';
-import { OptimisationService } from '../services/optimisation.service';
+import { ChangeDetectorRef, Component, OnDestroy } from '@angular/core';
+import { OptimisationService, MessageOptimisation } from '../services/optimisation.service';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
@@ -14,64 +14,77 @@ import { CommonModule } from '@angular/common';
   templateUrl: './optimisation.component.html',
   styleUrls: ['./optimisation.component.scss']
 })
-export class OptimisationComponent {
+export class OptimisationComponent implements OnDestroy {
   calculEnCours = false;
   resultat: any = null;
 
   constructor(
     private optimisationService: OptimisationService,
-    private snackBar: MatSnackBar
+    private snackBar: MatSnackBar,
+    private cdr: ChangeDetectorRef
   ) {}
+
+  ngOnDestroy() {
+    this.optimisationService.fermerConnexion();
+  }
 
   lancerOptimisation() {
     this.calculEnCours = true;
     this.resultat = null;
 
-    this.optimisationService.lancerOptimisation().subscribe({
-      next: (reponse) => {
-        this.snackBar.open('Calcul d\'optimisation lancé', 'Fermer', { duration: 3000 });
-        this.simulerCalculAvecMatrice();
-      },
+    // Le calcul n'est lancé qu'une fois l'abonnement au topic effectif.
+    const taskId = crypto.randomUUID();
+    this.optimisationService.suivreOptimisation(taskId, () => this.demarrerCalcul(taskId)).subscribe({
+      next: (message) => this.traiterMessage(message),
       error: () => {
         this.calculEnCours = false;
-        this.snackBar.open('Erreur lors du lancement du calcul', 'Fermer', { duration: 3000 });
+        this.snackBar.open('Connexion au suivi d\'optimisation impossible', 'Fermer', { duration: 4000 });
+        this.cdr.markForCheck();
       }
     });
   }
 
-  simulerCalculAvecMatrice() {
-    setTimeout(() => {
-      this.calculEnCours = false;
-      // Créer une matrice de distances exemple
-      const matrixSize = 7; // 2 dépôts + 5 clients
-      const distanceMatrix = [];
-      
-      for (let i = 0; i < matrixSize; i++) {
-        const row = [];
-        for (let j = 0; j < matrixSize; j++) {
-          if (i === j) {
-            row.push(0);
-          } else {
-            // Simuler des distances réalistes en mètres
-            const distance = Math.abs(i - j) * 2000 + Math.random() * 1000;
-            row.push(Math.round(distance));
-          }
-        }
-        distanceMatrix.push(row);
+  private demarrerCalcul(taskId: string) {
+    this.optimisationService.lancerOptimisation(taskId).subscribe({
+      next: () => this.snackBar.open('Calcul d\'optimisation lancé', 'Fermer', { duration: 3000 }),
+      error: () => {
+        this.calculEnCours = false;
+        this.optimisationService.fermerConnexion();
+        this.snackBar.open('Erreur lors du lancement du calcul', 'Fermer', { duration: 3000 });
+        this.cdr.markForCheck();
       }
+    });
+  }
 
-      console.log('Matrice générée:', distanceMatrix);
+  /**
+   * Les messages STOMP arrivent hors du cycle de detection : l'application est
+   * sans zone, il faut donc demander explicitement un rafraichissement.
+   */
+  private traiterMessage(message: MessageOptimisation) {
+    if (message.statut === 'EN_COURS') {
+      return;
+    }
 
-      this.resultat = {
-        statut: 'SUCCES',
-        distanceTotale: 12500,
-        nombreVehiculesUtilises: 3,
-        tempsTotal: 480,
-        coutTotal: 6.25,
-        distanceMatrix: distanceMatrix
-      };
-      console.log('Résultat complet:', this.resultat);
-      this.snackBar.open('Optimisation terminée avec succès', 'Fermer', { duration: 3000 });
-    }, 3000);
+    this.calculEnCours = false;
+    this.optimisationService.fermerConnexion();
+
+    if (message.statut !== 'SUCCES' || !message.resultat) {
+      this.snackBar.open(message.message || 'Erreur lors de l\'optimisation', 'Fermer', { duration: 5000 });
+      this.cdr.markForCheck();
+      return;
+    }
+
+    const tournees = message.tournees ?? [];
+    this.resultat = {
+      statut: message.resultat.statut,
+      distanceTotale: +(message.resultat.distanceTotale / 1000).toFixed(2),
+      nombreVehiculesUtilises: message.resultat.nombreVehiculesUtilises,
+      tempsTotal: tournees.reduce((total, t) => total + (t.tempsTotal ?? 0), 0),
+      coutTotal: +tournees.reduce((total, t) => total + (t.coutTotal ?? 0), 0).toFixed(2),
+      distanceMatrix: message.resultat.distanceMatrix
+    };
+
+    this.snackBar.open(message.message || 'Optimisation terminée', 'Fermer', { duration: 4000 });
+    this.cdr.markForCheck();
   }
 }

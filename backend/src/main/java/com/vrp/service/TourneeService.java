@@ -1,6 +1,8 @@
 package com.vrp.service;
 
+import com.vrp.entite.EtapeTournee;
 import com.vrp.entite.Tournee;
+import com.vrp.repository.EtapeTourneeRepository;
 import com.vrp.repository.TourneeRepository;
 import org.springframework.stereotype.Service;
 
@@ -12,9 +14,12 @@ import java.util.Optional;
 public class TourneeService {
 
     private final TourneeRepository tourneeRepository;
+    private final EtapeTourneeRepository etapeTourneeRepository;
 
-    public TourneeService(TourneeRepository tourneeRepository) {
+    public TourneeService(TourneeRepository tourneeRepository,
+                          EtapeTourneeRepository etapeTourneeRepository) {
         this.tourneeRepository = tourneeRepository;
+        this.etapeTourneeRepository = etapeTourneeRepository;
     }
 
     public List<Tournee> obtenirToutesLesTournees() {
@@ -31,6 +36,10 @@ public class TourneeService {
 
     public List<Tournee> obtenirTourneesParVehicule(Long vehiculeId) {
         return tourneeRepository.findByVehiculeId(vehiculeId);
+    }
+
+    public List<EtapeTournee> obtenirEtapes(Long tourneeId) {
+        return etapeTourneeRepository.findByTourneeIdOrderByOrdreSequenceAsc(tourneeId);
     }
 
     public Tournee creerTournee(Tournee tournee) {
